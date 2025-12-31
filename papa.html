@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Открытка-письмо</title>
+
+    <!-- Tailwind (можно убрать, но тогда стили частично упростятся) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ["ui-serif", "Georgia", "Cambria", "Times New Roman", "serif"],
+                        sans: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg1: #0b0f16;
+            --bg2: #0a1324;
+            --paper: #f6f2ea;
+            --ink: #111827;
+            --muted: #6b7280;
+            --edge: #e7dfd1;
+            --shadow: 0 20px 50px rgba(0, 0, 0, .45);
+            --radius: 22px;
+        }
+
+        /* База */
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            color: #e5e7eb;
+            background:
+                radial-gradient(1100px 600px at 20% 0%, rgba(99, 102, 241, .22), transparent 60%),
+                radial-gradient(900px 500px at 90% 10%, rgba(16, 185, 129, .14), transparent 55%),
+                linear-gradient(180deg, var(--bg1), var(--bg2));
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Очень лёгкая «бумажная» зернистость */
+        .grain {
+            pointer-events: none;
+            position: fixed;
+            inset: -40px;
+            opacity: .10;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.65'/%3E%3C/svg%3E");
+            background-size: 240px 240px;
+            mix-blend-mode: overlay;
+            transform: translateZ(0);
+        }
+
+        /* Контейнер мобилки */
+        .shell {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            padding-top: max(16px, env(safe-area-inset-top));
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+        }
+
+        .phone {
+            width: min(430px, 100%);
+            height: min(860px, 100vh - 24px);
+            max-height: calc(100vh - 24px);
+            border-radius: calc(var(--radius) + 10px);
+            position: relative;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            background: rgba(255, 255, 255, .04);
+            border: 1px solid rgba(255, 255, 255, .08);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Верхняя плашка */
+        .topbar {
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            z-index: 30;
+            background: linear-gradient(180deg, rgba(11, 15, 22, .75), rgba(11, 15, 22, 0));
+        }
+
+        .topbar .hint {
+            font: 500 12px/1.1 ui-sans-serif, system-ui;
+            color: rgba(229, 231, 235, .75);
+            letter-spacing: .02em;
+            user-select: none;
+        }
+
+        .dots {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(229, 231, 235, .25);
+            transition: transform .2s ease, background .2s ease;
+        }
+
+        .dot.active {
+            background: rgba(229, 231, 235, .8);
+            transform: scale(1.25);
+        }
+
+        /* Экран "конверт" */
+        .stage {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 64px 18px 18px;
+        }
+
+        .envelope {
+            width: min(360px, 92%);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background:
+                radial-gradient(120% 100% at 10% 0%, rgba(255, 255, 255, .10), transparent 55%),
+                rgba(255, 255, 255, .05);
+            padding: 18px;
+            text-align: left;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+            transform: translateY(0);
+            transition: transform .6s cubic-bezier(.2, .9, .2, 1), opacity .35s ease;
+        }
+
+        .envelope .title {
+            font: 700 18px/1.2 ui-sans-serif, system-ui;
+            margin: 0 0 8px;
+            color: #f9fafb;
+        }
+
+        .envelope .sub {
+            font: 450 14px/1.35 ui-sans-serif, system-ui;
+            margin: 0 0 14px;
+            color: rgba(229, 231, 235, .78);
+        }
+
+        .envelope .btn {
+            width: 100%;
+            border: none;
+            border-radius: 14px;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, .10);
+            color: #f3f4f6;
+            font: 650 14px/1 ui-sans-serif, system-ui;
+            letter-spacing: .01em;
+            cursor: pointer;
+            transition: background .2s ease, transform .08s ease;
+        }
+
+        .envelope .btn:active {
+            transform: scale(.99);
+        }
+
+        .envelope .btn:hover {
+            background: rgba(255, 255, 255, .13);
+        }
+
+        .envelope .micro {
+            margin-top: 10px;
+            font: 450 12px/1.25 ui-sans-serif, system-ui;
+            color: rgba(229, 231, 235, .55);
+        }
+
+        /* Письмо */
+        .letterWrap {
+            position: absolute;
+            inset: 0;
+            display: none;
+            padding: 64px 14px 14px;
+        }
+
+            .paper{
+            height: 100%;
+            border-radius: var(--radius);
+            background:
+                linear-gradient(180deg, rgba(0, 0, 0, .06), rgba(0, 0, 0, 0) 24%),
+                var(--paper);
+            border: 1px solid var(--edge);
+            box-shadow: 0 18px 45px rgba(0, 0, 0, .35);
+            overflow: hidden;
+            position: relative;
+            }
+
+
+        /* «Поля» бумаги */
+        .paper::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(180deg, rgba(17, 24, 39, .04), transparent 22%),
+                repeating-linear-gradient(180deg,
+                    rgba(17, 24, 39, .03) 0px,
+                    rgba(17, 24, 39, .03) 1px,
+                    transparent 1px,
+                    transparent 28px);
+            opacity: .35;
+            pointer-events: none;
+        }
+
+        .sheet {
+            position: absolute;
+            inset: 0;
+            padding: 18px 18px 16px;
+            padding-top: 22px;
+            color: var(--ink);
+            transform-origin: left center;
+            backface-visibility: hidden;
+        }
+
+        .sheetHeader {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            position: relative;
+            z-index: 2;
+            margin-bottom: 12px;
+        }
+
+        .meta {
+            font: 500 12px/1.3 ui-sans-serif, system-ui;
+            color: var(--muted);
+        }
+
+        .stamp {
+            font: 650 12px/1 ui-sans-serif, system-ui;
+            color: rgba(17, 24, 39, .72);
+            border: 1px solid rgba(17, 24, 39, .16);
+            border-radius: 999px;
+            padding: 8px 10px;
+            user-select: none;
+        }
+
+        .headline {
+            font-family: ui-serif, Georgia, serif;
+            font-weight: 700;
+            font-size: 20px;
+            line-height: 1.15;
+            letter-spacing: .01em;
+            margin: 0 0 10px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .body {
+            position: relative;
+            z-index: 2;
+            margin-top: 10px;
+            height: calc(100% - 90px);
+            overflow: hidden;
+        }
+
+        .line {
+            font-family: ui-serif, Georgia, serif;
+            font-size: 16px;
+            line-height: 1.6;
+            letter-spacing: .01em;
+            margin: 0 0 10px;
+
+            opacity: 0;
+            transform: translateY(6px);
+            filter: blur(.2px);
+
+            /* «Пишется»: раскрытие слева направо мягкой маской */
+            -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
+            -webkit-mask-size: 220% 100%;
+            -webkit-mask-position: 100% 0;
+            mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
+            mask-size: 220% 100%;
+            mask-position: 100% 0;
+        }
+
+        .line.reveal {
+            animation:
+                fadeUp .55s ease forwards,
+                clipSweep  1.0s cubic-bezier(.2, .9, .2, 1) forwards;
+        }
+
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+                filter: blur(0);
+            }
+        }
+
+                    @keyframes clipSweep{
+            to { clip-path: inset(0 0 0 0); 
+            }
+            }
+
+
+        .signature {
+            margin-top: 8px;
+            font-family: ui-serif, Georgia, serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--ink);
+            opacity: 0;
+            transform: translateY(6px);
+        }
+
+        .signature.reveal {
+            animation: fadeUp .55s ease forwards;
+        }
+
+        /* Навигация тапами (левая/правая зоны) */
+        .tapZones {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            z-index: 25;
+        }
+
+        .tapZones>button {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 0;
+            cursor: pointer;
+        }
+
+        /* Низ: подсказка */
+        .footerHint {
+            position: absolute;
+            inset: auto 0 10px 0;
+            display: flex;
+            justify-content: center;
+            z-index: 26;
+            pointer-events: none;
+        }
+
+        .footerHint span {
+            font: 500 12px/1 ui-sans-serif, system-ui;
+            color: rgba(17, 24, 39, .55);
+            background: rgba(255, 255, 255, .65);
+            border: 1px solid rgba(17, 24, 39, .10);
+            border-radius: 999px;
+            padding: 8px 12px;
+            backdrop-filter: blur(6px);
+        }
+
+        /* Анимация "перелистнуть" */
+        .flipOutLeft {
+            animation: flipOutLeft .55s cubic-bezier(.2, .9, .2, 1) forwards;
+        }
+
+        .flipInRight {
+            animation: flipInRight .55s cubic-bezier(.2, .9, .2, 1) forwards;
+        }
+
+        .flipOutRight {
+            animation: flipOutRight .55s cubic-bezier(.2, .9, .2, 1) forwards;
+        }
+
+        .flipInLeft {
+            animation: flipInLeft .55s cubic-bezier(.2, .9, .2, 1) forwards;
+        }
+
+        @keyframes flipOutLeft {
+            to {
+                transform: perspective(1200px) rotateY(-18deg) translateX(-10px);
+                opacity: 0;
+            }
+        }
+
+        @keyframes flipInRight {
+            from {
+                transform: perspective(1200px) rotateY(18deg) translateX(10px);
+                opacity: 0;
+            }
+
+            to {
+                transform: perspective(1200px) rotateY(0) translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes flipOutRight {
+            to {
+                transform: perspective(1200px) rotateY(18deg) translateX(10px);
+                opacity: 0;
+            }
+        }
+
+        @keyframes flipInLeft {
+            from {
+                transform: perspective(1200px) rotateY(-18deg) translateX(-10px);
+                opacity: 0;
+            }
+
+            to {
+                transform: perspective(1200px) rotateY(0) translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+
+            .line,
+            .line.reveal,
+            .signature,
+            .signature.reveal,
+            .flipOutLeft,
+            .flipInRight,
+            .flipOutRight,
+            .flipInLeft {
+                animation: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+                -webkit-mask-image: none !important;
+                mask-image: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="grain"></div>
+
+    <div class="shell">
+        <div class="phone" role="application" aria-label="Открытка-письмо">
+
+            <div class="topbar">
+                <div class="hint" id="topHint">Новый год • письмо</div>
+                <div class="dots" id="dots" aria-label="Страницы"></div>
+            </div>
+
+            <!-- Стартовый экран -->
+            <div class="stage" id="stage">
+                <div class="envelope" id="envelope">
+                    <p class="title" id="envTitle">Письмо для папы</p>
+                    <p class="sub" id="envSub">
+                        Небольшая открытка в формате письма.
+                    </p>
+                    <button class="btn" id="openBtn">Открыть письмо</button>
+                    <div class="micro">Подсказка: дальше — тап справа, назад — тап слева.</div>
+                </div>
+            </div>
+
+            <!-- Письмо -->
+            <div class="letterWrap" id="letterWrap">
+                <div class="paper" id="paper">
+                    <div class="sheet" id="sheet">
+                        <div class="sheetHeader">
+                            <div class="meta" id="metaLeft">31 Декабря • с уважением</div>
+                            <div class="stamp" id="metaRight">Лист <span id="pageNum">1</span>/<span
+                                    id="pageTotal">1</span></div>
+                        </div>
+
+                        <h1 class="headline" id="headline">Папа, с Новым годом.</h1>
+
+                        <div class="body" id="body"></div>
+
+                        <div class="signature" id="signature"></div>
+
+
+
+                        <div class="tapZones" aria-hidden="false">
+                            <button id="tapPrev" aria-label="Предыдущий лист"></button>
+                            <button id="tapNext" aria-label="Следующий лист"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // =========================
+        // НАСТРОЙКИ: ПРАВЬ ЗДЕСЬ
+        // =========================
+        const CONFIG = {
+            toName: "Папа",
+            fromName: "Саша",
+            city: "",
+            dateLabel: "31 Декабря 2025",
+            metaTag: "с уважением",
+            titleOnEnvelope: "Письмо для папы",
+            subtitleOnEnvelope: "Небольшая открытка в формате письма. Спокойно, по делу, и по-человечески."
+        };
+
+        // Тексты листов — без «печатной машинки», просто эффект “как пишется” через мягкое раскрытие
+        const PAGES = [
+            {
+                headline: `${CONFIG.toName}, с Новым годом.`,
+                lines: [
+                    "В этот особенный праздник хочу сказать просто и от чистого сердца.",
+                    "Папа, спасибо тебе за то, что ты всегда держал своё слово, превращая обещания в действия и показывая, что настоящий мужчина доказывает всё делами, а не громкими речами.",
+                    "Благодарю за твою мудрую поддержку даже в те моменты, когда я был упрям и шёл наперекор твоим советам. Ты находил золотую середину между помощью и возможностью дать мне право на собственные ошибки.",
+                    "За твою несокрушимую выдержку, спокойствие в любой ситуации и ту самую «внутреннюю опору», которую я каждый день стараюсь перенять у тебя. Твоя внутренняя сила стала моим ориентиром в жизни.",
+                    "Пусть наступающий год подарит тебе столько же тепла и поддержки, сколько ты отдал мне. Здоровья тебе, энергии и новых поводов для гордости."
+                ]
+,
+                signature: `С любовью и уважением, ${CONFIG.fromName}.`
+            },
+            {
+                headline: "Про новый год — без пафоса.",
+                lines: [
+                    "Я желаю тебе крепкого, надежного здоровья — без сбоев, неожиданностей и тревог, чтобы оно служило тебе верой и правдой весь год.",
+                    "Пусть в твоем доме царит умиротворение и тепло, а мысли будут заняты только действительно значимыми вещами, без пустой суеты и бесполезных переживаний.",
+                    "Желаю тебе больше моментов, когда ты можешь с гордостью оглянуться на сделанное, и меньше ситуаций, где приходится мириться с непрофессионализмом и глупостью окружающих.",
+                    "И самое главное — пусть у тебя всегда находится время для себя самого: на полноценный отдых, на любимые занятия, на те маленькие удовольствия, которые делают каждый день особенным и наполненным смыслом."
+                ]
+,
+                signature: `С Новым годом, ${CONFIG.toName}.`
+            },
+            {
+                headline: "И ещё одна вещь.",
+                lines: [
+                    "Мы ценим тебя, папа. И мы всегда это помним.",
+                    "Если в течение года мы где-то были резкими или закрытыми — это никогда не было про равнодушие.",
+                    "Это лишь про то, что мы, Саша и Арсений, учимся быть взрослыми и собранными мужчинами. Но наше уважение к тебе — неизменно и безгранично.",
+                    "Спасибо, что ты есть у нас. Твои сыновья всегда рядом и гордятся тобой. Ты самый лучший отец."
+                ],
+                signature: `${CONFIG.fromName}`
+            }
+        ];
+
+        // =========================
+        // ЛОГИКА
+        // =========================
+        const stage = document.getElementById("stage");
+        const openBtn = document.getElementById("openBtn");
+        const letterWrap = document.getElementById("letterWrap");
+        const body = document.getElementById("body");
+        const headlineEl = document.getElementById("headline");
+        const signatureEl = document.getElementById("signature");
+        const pageNumEl = document.getElementById("pageNum");
+        const pageTotalEl = document.getElementById("pageTotal");
+        const metaLeft = document.getElementById("metaLeft");
+        const metaRight = document.getElementById("metaRight");
+        const dotsEl = document.getElementById("dots");
+        const tapPrev = document.getElementById("tapPrev");
+        const tapNext = document.getElementById("tapNext");
+
+        // envelope texts
+        document.getElementById("envTitle").textContent = CONFIG.titleOnEnvelope;
+        document.getElementById("envSub").textContent = CONFIG.subtitleOnEnvelope;
+
+        let current = 0;
+        let animating = false;
+
+        pageTotalEl.textContent = String(PAGES.length);
+
+        function makeDots() {
+            dotsEl.innerHTML = "";
+            for (let i = 0; i < PAGES.length; i++) {
+                const d = document.createElement("div");
+                d.className = "dot" + (i === current ? " active" : "");
+                dotsEl.appendChild(d);
+            }
+        }
+
+        function setMeta() {
+            const left = [CONFIG.dateLabel, CONFIG.metaTag].filter(Boolean).join(" • ");
+            metaLeft.textContent = left;
+            pageNumEl.textContent = String(current + 1);
+            makeDots();
+        }
+
+        function clearLetter() {
+            body.innerHTML = "";
+            signatureEl.textContent = "";
+            signatureEl.classList.remove("reveal");
+        }
+
+        function revealLines(lines, signature) {
+            // Рендерим строки скрытыми
+            const lineEls = lines.map((text) => {
+                const p = document.createElement("p");
+                p.className = "line";
+                p.textContent = text;
+                body.appendChild(p);
+                return p;
+            });
+
+            // По очереди раскрываем
+            const baseDelay = 120; // мс
+            lineEls.forEach((el, idx) => {
+                const delay = idx * baseDelay;
+                setTimeout(() => el.classList.add("reveal"), delay);
+            });
+
+            // Подпись — после строк
+            const sigDelay = Math.max(0, (lineEls.length * baseDelay) + 240);
+            setTimeout(() => {
+                signatureEl.textContent = signature || "";
+                signatureEl.classList.add("reveal");
+            }, sigDelay);
+        }
+
+        function renderPage(index, direction = "none") {
+            const page = PAGES[index];
+            headlineEl.textContent = page.headline;
+            clearLetter();
+            setMeta();
+
+            // Анимация листа
+            const sheet = document.getElementById("sheet");
+            sheet.classList.remove("flipOutLeft", "flipInRight", "flipOutRight", "flipInLeft");
+
+            if (direction === "next") {
+                sheet.classList.add("flipInRight");
+            } else if (direction === "prev") {
+                sheet.classList.add("flipInLeft");
+            }
+
+            // Старт раскрытия текста
+            setTimeout(() => revealLines(page.lines, page.signature), 140);
+        }
+
+        function openLetter() {
+            stage.style.display = "none";
+            letterWrap.style.display = "block";
+            current = 0;
+            renderPage(current);
+        }
+
+        function goNext() {
+            if (animating) return;
+            if (current >= PAGES.length - 1) return;
+
+            animating = true;
+            const sheet = document.getElementById("sheet");
+            sheet.classList.remove("flipOutLeft", "flipInRight", "flipOutRight", "flipInLeft");
+            sheet.classList.add("flipOutLeft");
+
+            setTimeout(() => {
+                current++;
+                renderPage(current, "next");
+                setTimeout(() => { animating = false; }, 360);
+            }, 260);
+        }
+
+        function goPrev() {
+            if (animating) return;
+            if (current <= 0) return;
+
+            animating = true;
+            const sheet = document.getElementById("sheet");
+            sheet.classList.remove("flipOutLeft", "flipInRight", "flipOutRight", "flipInLeft");
+            sheet.classList.add("flipOutRight");
+
+            setTimeout(() => {
+                current--;
+                renderPage(current, "prev");
+                setTimeout(() => { animating = false; }, 360);
+            }, 260);
+        }
+
+        // Тап-зоны
+        tapNext.addEventListener("click", goNext);
+        tapPrev.addEventListener("click", goPrev);
+
+        // Свайп (мягко, без фанатизма)
+        let startX = null;
+        document.getElementById("paper").addEventListener("touchstart", (e) => {
+            if (!e.touches || e.touches.length !== 1) return;
+            startX = e.touches[0].clientX;
+        }, { passive: true });
+
+        document.getElementById("paper").addEventListener("touchend", (e) => {
+            if (startX === null) return;
+            const endX = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : startX;
+            const dx = endX - startX;
+            startX = null;
+            if (Math.abs(dx) < 42) return;
+            if (dx < 0) goNext(); else goPrev();
+        }, { passive: true });
+
+        // Кнопка "Открыть"
+        openBtn.addEventListener("click", openLetter);
+
+        // init meta
+        (function init() {
+            makeDots();
+            metaLeft.textContent = [CONFIG.dateLabel, CONFIG.metaTag].filter(Boolean).join(" • ");
+            metaRight.innerHTML = `Лист <span id="pageNum">1</span>/<span id="pageTotal">${PAGES.length}</span>`;
+            // обновим ссылки на элементы, т.к. metaRight переписали
+            // (проще: не переписывать metaRight innerHTML вообще; но уже ок — просто синхронизируем ниже)
+            // Восстановим корректные ссылки:
+            window.pageNumEl = document.getElementById("pageNum");
+            window.pageTotalEl = document.getElementById("pageTotal");
+        })();
+
+        // Перехватим setMeta на обновлённые элементы после init()
+        function setMeta() {
+            const left = [CONFIG.dateLabel, CONFIG.metaTag].filter(Boolean).join(" • ");
+            metaLeft.textContent = left;
+            const pNum = document.getElementById("pageNum");
+            const pTot = document.getElementById("pageTotal");
+            if (pNum) pNum.textContent = String(current + 1);
+            if (pTot) pTot.textContent = String(PAGES.length);
+            makeDots();
+        }
+    </script>
+</body>
+
+</html>
